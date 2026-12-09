@@ -51,9 +51,18 @@ async function retrieveContext(documentId, query, topK = 5) {
     includeMetadata: true,
   });
 
-  const matches = results.matches || [];
+    const matches = results.matches || [];
+
+  // Always include the opening chunk (title, author name, contact details)
+  const firstId = `${documentId}-0`;
+  if (!matches.some((m) => m.id === firstId)) {
+    const fetched = await index.namespace(documentId).fetch([firstId]);
+    const first = fetched.records?.[firstId];
+    if (first) matches.unshift(first);
+  }
+
   const context = matches
-    .map((m, i) => `[chunk ${i}] ${m.metadata.text}`)
+    .map((m) => `[chunk ${m.metadata.chunkIndex}] ${m.metadata.text}`)
     .join("\n\n");
 
   const sources = matches.map((m) => `${m.metadata.fileName} (chunk ${m.metadata.chunkIndex})`);
